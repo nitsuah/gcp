@@ -1,6 +1,23 @@
 """Behavioural checks for the shared retry backoff helper."""
 
-from gcp.retry import DEFAULT_MAX_BACKOFF, compute_backoff
+from unittest.mock import MagicMock, patch
+
+import pytest
+from googleapiclient.errors import HttpError
+
+from gcp.retry import DEFAULT_MAX_BACKOFF, call_with_rate_limit_retry, compute_backoff
+
+
+def _rate_limit_error():
+    return HttpError(resp=MagicMock(status=429), content=b"rate limited")
+
+
+def _forbidden_error():
+    return HttpError(resp=MagicMock(status=403), content=b"forbidden")
+
+
+def _service_unavailable_error():
+    return HttpError(resp=MagicMock(status=503), content=b"service unavailable")
 
 
 def test_backoff_jitter_stays_within_one_second_of_delay():
@@ -24,3 +41,40 @@ def test_backoff_sleep_is_capped_at_max_backoff():
         sleep_time, next_delay = compute_backoff(60.0, 60.0)
         assert sleep_time == 60.0
         assert next_delay == 60.0
+
+
+class TestCallWithRateLimitRetry:
+    """Test the call_with_rate_limit_retry helper."""
+
+    def test_non_rate_limit_error_re_raised_after_one_request_no_sleep(self):
+        """Non-rate-limit HttpError (e.g. 403) is re-raised immediately with no sleep."""
+        request = MagicMock()
+        request().execute.side_effect = _forbidden_error()
+
+        with patch("time.sleep") as mock_sleep, pytest.raises(HttpError):
+            call_with_rate_limit_retry(request, max_retries=3, max_backoff=1.0)
+
+        assert request().execute.call_count == 1
+        mock_sleep.assert_not_called()
+
+    def test_rate_limit_429_retries_exactly_max_retries_times_then_raises(self):
+        """Repeated 429 retries exactly max_retries times, sleeps between attempts, then re-raises."""
+        request = MagicMock()
+        request().execute.side_effect = _rate_limit_error()
+
+        with patch("time.sleep") as mock_sleep, pytest.raises(HttpError):
+            call_with_rate_limit_retry(request, max_retries=3, max_backoff=1.0)
+
+        assert request().execute.call_count == 3
+        assert mock_sleep.call_count == 2  # sleep between attempts, not after last
+
+    def test_rate_limit_503_retries_exactly_max_retries_times_then_raises(self):
+        """Repeated 503 retries exactly max_retries times, sleeps between attempts, then re-raises."""
+        request = MagicMock()
+        request().execute.side_effect = _service_unavailable_error()
+
+        with patch("time.sleep") as mock_sleep, pytest.raises(HttpError):
+            call_with_rate_limit_retry(request, max_retries=3, max_backoff=1.0)
+
+        assert request().execute.call_count == 3
+        assert mock_sleep.call_count == 2
