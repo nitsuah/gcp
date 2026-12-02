@@ -49,10 +49,13 @@ class TestCallWithRateLimitRetry:
     def test_non_rate_limit_error_re_raised_after_one_request_no_sleep(self):
         """Non-rate-limit HttpError (e.g. 403) is re-raised immediately with no sleep."""
         request = MagicMock()
-        request().execute.side_effect = _forbidden_error()
+        err = _forbidden_error()
+        request().execute.side_effect = err
 
-        with patch("time.sleep") as mock_sleep, pytest.raises(HttpError):
+        with patch("time.sleep") as mock_sleep, pytest.raises(HttpError) as excinfo:
             call_with_rate_limit_retry(request, max_retries=3, max_backoff=1.0)
+
+        assert excinfo.value is err
 
         assert request().execute.call_count == 1
         mock_sleep.assert_not_called()
@@ -60,10 +63,13 @@ class TestCallWithRateLimitRetry:
     def test_rate_limit_429_retries_exactly_max_retries_times_then_raises(self):
         """Repeated 429 retries exactly max_retries times, sleeps between attempts, then re-raises."""
         request = MagicMock()
-        request().execute.side_effect = _rate_limit_error()
+        errors = [_rate_limit_error(), _rate_limit_error(), _rate_limit_error()]
+        request().execute.side_effect = errors
 
-        with patch("time.sleep") as mock_sleep, pytest.raises(HttpError):
+        with patch("time.sleep") as mock_sleep, pytest.raises(HttpError) as excinfo:
             call_with_rate_limit_retry(request, max_retries=3, max_backoff=1.0)
+
+        assert excinfo.value is errors[-1]  # the final error escapes, not an earlier one
 
         assert request().execute.call_count == 3
         assert mock_sleep.call_count == 2  # sleep between attempts, not after last
@@ -71,10 +77,13 @@ class TestCallWithRateLimitRetry:
     def test_rate_limit_503_retries_exactly_max_retries_times_then_raises(self):
         """Repeated 503 retries exactly max_retries times, sleeps between attempts, then re-raises."""
         request = MagicMock()
-        request().execute.side_effect = _service_unavailable_error()
+        errors = [_service_unavailable_error(), _service_unavailable_error(), _service_unavailable_error()]
+        request().execute.side_effect = errors
 
-        with patch("time.sleep") as mock_sleep, pytest.raises(HttpError):
+        with patch("time.sleep") as mock_sleep, pytest.raises(HttpError) as excinfo:
             call_with_rate_limit_retry(request, max_retries=3, max_backoff=1.0)
+
+        assert excinfo.value is errors[-1]  # the final error escapes, not an earlier one
 
         assert request().execute.call_count == 3
         assert mock_sleep.call_count == 2
