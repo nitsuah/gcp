@@ -1,5 +1,3 @@
-"""MIME type filtering utilities for Google Drive operations."""
-
 # Convenience aliases for --include-mime / --exclude-mime CLI args
 MIME_ALIASES = {
     "docs": "application/vnd.google-apps.document",
@@ -32,7 +30,7 @@ def _mime_matches(mime_type, patterns):
     return False
 
 
-def _file_passes_filter(file_mime_type, include_mime, exclude_mime):
+def _file_passes_filter(file_mime_type, include_mime=None, exclude_mime=None):
     """
     Return True if a file should be processed given the MIME filters.
     exclude_mime takes priority; include_mime acts as an allowlist when non-empty.
