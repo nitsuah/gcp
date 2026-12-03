@@ -18,6 +18,7 @@ from googleapiclient.errors import HttpError  # pylint: disable=ungrouped-import
 
 from gcp.retry import call_with_rate_limit_retry, retry_log_and_sleep
 from gcp.mime_filters import MIME_ALIASES, _file_passes_filter, _mime_matches, _resolve_mime_aliases  # noqa: F401  # pylint: disable=unused-import
+from gcp.duplicate_report import DUPLICATE_REPORT_PATH, _csv_safe, write_duplicate_report  # noqa: F401
 
 # Define API scopes
 SCOPES = [
@@ -678,48 +679,6 @@ def find_duplicate_files(src_folder_id, dest_folder_id, drive_service=None):
 
     duplicates.sort(key=lambda d: (d["name"], d["source_path"]))
     return duplicates
-
-
-_CSV_FORMULA_PREFIXES = ("=", "+", "-", "@")
-
-
-def _csv_safe(value: str) -> str:
-    """
-    Prefix a value with a leading apostrophe if it starts with a character
-    spreadsheet software (Excel, Sheets) interprets as a formula trigger, so
-    a Drive file/folder name a source-folder collaborator controls can't
-    execute as a formula when the report is opened (CSV injection, CWE-1236).
-    """
-    if value and value[0] in _CSV_FORMULA_PREFIXES:
-        return f"'{value}"
-    return value
-
-
-def write_duplicate_report(duplicates, csv_path=DUPLICATE_REPORT_PATH):
-    """
-    Write a duplicate-detection report to csv_path.
-
-    Args:
-        duplicates (list): Rows from find_duplicate_files().
-        csv_path (str): Destination CSV file path.
-
-    Returns:
-        str: The csv_path that was written.
-    """
-    os.makedirs(os.path.dirname(csv_path) or ".", exist_ok=True)
-    with open(csv_path, "w", newline="", encoding="utf-8") as output_file:
-        writer = csv.writer(output_file)
-        writer.writerow(["File Name", "Size (bytes)", "Source Path", "Destination Path"])
-        for dup in duplicates:
-            writer.writerow(
-                [
-                    _csv_safe(dup["name"]),
-                    dup["size"],
-                    _csv_safe(dup["source_path"]),
-                    _csv_safe(dup["destination_path"]),
-                ]
-            )
-    return csv_path
 
 
 # Compare the two assessments CSV files
