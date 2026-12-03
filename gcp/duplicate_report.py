@@ -3,6 +3,7 @@ Duplicate report functionality for CSV-injection-safe duplicate detection report
 """
 import csv
 import os
+from typing import Iterable, Mapping
 
 # Default path for the duplicate report CSV
 DUPLICATE_REPORT_PATH = "./outputs/duplicate-report.csv"
@@ -24,7 +25,7 @@ def _csv_safe(value: str) -> str:
     return value
 
 
-def write_duplicate_report(duplicates, csv_path=DUPLICATE_REPORT_PATH):
+def write_duplicate_report(duplicates: Iterable[Mapping[str, str]], csv_path: str = DUPLICATE_REPORT_PATH) -> str:
     """
     Write a duplicate-detection report to csv_path.
 

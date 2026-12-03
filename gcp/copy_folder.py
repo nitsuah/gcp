@@ -43,7 +43,6 @@ DEFAULT_WORKERS = 1
 
 # Directories and filenames
 OUTPUTS_DIRECTORY = "./outputs/"
-DUPLICATE_REPORT_PATH = "./outputs/duplicate-report.csv"
 
 # Permission roles that are never mirrored: ownership cannot be transferred by
 # granting a permission (Drive requires a separate ownership-transfer flow), so
