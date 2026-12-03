@@ -18,7 +18,7 @@ from googleapiclient.errors import HttpError  # pylint: disable=ungrouped-import
 
 from gcp.retry import call_with_rate_limit_retry, retry_log_and_sleep
 from gcp.mime_filters import MIME_ALIASES, _file_passes_filter, _mime_matches, _resolve_mime_aliases  # noqa: F401  # pylint: disable=unused-import
-from gcp.duplicate_report import DUPLICATE_REPORT_PATH, _csv_safe, write_duplicate_report  # noqa: F401
+from gcp.duplicate_report import DUPLICATE_REPORT_PATH, _csv_safe, write_duplicate_report  # noqa: F401  # pylint: disable=unused-import
 
 # Define API scopes
 SCOPES = [

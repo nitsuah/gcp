@@ -49,4 +49,3 @@ def write_duplicate_report(duplicates, csv_path=DUPLICATE_REPORT_PATH):
                 ]
             )
     return csv_path
-
