@@ -17,7 +17,7 @@ def compute_backoff(delay: float, max_backoff: float) -> tuple:
     """
     Return (sleep_time, next_delay) for one exponential-backoff-with-jitter
     step, without sleeping -- shared by every retry loop in this module and
-    in copy_folder.py so the jitter/doubling math has exactly one definition.
+    in gcp/copier/file_copy.py so the jitter/doubling math has exactly one definition.
     """
     sleep_time = min(delay + _rng.uniform(0, 1), max_backoff)
     next_delay = min(delay * 2, max_backoff)

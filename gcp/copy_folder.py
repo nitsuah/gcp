@@ -1,58 +1,55 @@
 """
 A script using the Google Drive API to create reports and copy contents between folders.
+
+This module is the CLI entry point and the public face of the copier: it holds
+authentication, the recursive copy and main(), and re-exports the rest from the
+gcp.copier modules.
 """
 
-import argparse
+import argparse  # noqa: F401  # pylint: disable=unused-import
 import csv
 import datetime
 import logging
 import os
 import sys
-import time
+import time  # noqa: F401  # pylint: disable=unused-import
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-import pandas as pd
+import pandas as pd  # noqa: F401  # pylint: disable=unused-import
 from google_auth_oauthlib.flow import InstalledAppFlow
 from googleapiclient.discovery import build
 from googleapiclient.errors import HttpError  # pylint: disable=ungrouped-imports
 
-from gcp.retry import call_with_rate_limit_retry, retry_log_and_sleep
+from gcp.retry import call_with_rate_limit_retry, retry_log_and_sleep  # noqa: F401  # pylint: disable=unused-import
 from gcp.mime_filters import MIME_ALIASES, _file_passes_filter, _mime_matches, _resolve_mime_aliases  # noqa: F401  # pylint: disable=unused-import
 from gcp.duplicate_report import DUPLICATE_REPORT_PATH, _csv_safe, write_duplicate_report  # noqa: F401  # pylint: disable=unused-import
-
-# Define API scopes
-SCOPES = [
-    "https://www.googleapis.com/auth/drive",
-    "https://www.googleapis.com/auth/drive.metadata.readonly",
-]
-
-# Environment variables
-CLIENT_ID_ENV_VAR = "GOOGLE_DRIVE_CLIENT_ID_FILE"
-SOURCE_FOLDER_ID_ENV_VAR = "GOOGLE_DRIVE_SOURCE_FOLDER_ID"
-DESTINATION_FOLDER_ID_ENV_VAR = "GOOGLE_DRIVE_DESTINATION_FOLDER_ID"
-
-# Script Constants
-MISSING_ENVAR_TXT = "Missing environment variable for"
-MIME_FOLDER = "application/vnd.google-apps.folder"
-DEFAULT_PROGRESS_LOG_EVERY = 25
-DEFAULT_MAX_BACKOFF = 60.0
-DEFAULT_WORKERS = 1
-
-# Convenience aliases for --include-mime / --exclude-mime CLI args
-# (re-exported from gcp.mime_filters)
-
-# Directories and filenames
-OUTPUTS_DIRECTORY = "./outputs/"
-
-# Permission roles that are never mirrored: ownership cannot be transferred by
-# granting a permission (Drive requires a separate ownership-transfer flow), so
-# mirroring an "owner" role onto the destination file/folder would just fail.
-NON_MIRRORABLE_ROLES = {"owner"}
-
-# Log format used when initializing the file handler in main()
-LOG_FILE_FORMAT = (
-    "%(asctime)s %(levelname)s %(message)s %(filename)s %(funcName)s %(lineno)d"
+from gcp.copier.cli_args import build_parser
+from gcp.copier.constants import (  # noqa: F401  # pylint: disable=unused-import
+    CLIENT_ID_ENV_VAR,
+    DEFAULT_MAX_BACKOFF,
+    DEFAULT_PROGRESS_LOG_EVERY,
+    DEFAULT_WORKERS,
+    DESTINATION_FOLDER_ID_ENV_VAR,
+    LOG_FILE_FORMAT,
+    MIME_FOLDER,
+    MISSING_ENVAR_TXT,
+    NON_MIRRORABLE_ROLES,
+    OUTPUTS_DIRECTORY,
+    SCOPES,
+    SOURCE_FOLDER_ID_ENV_VAR,
 )
+from gcp.copier.counting import add_child_folders, count_child_objects, count_files_and_folders  # noqa: F401  # pylint: disable=unused-import
+from gcp.copier.destination import _dest_has_file, _dest_has_folder
+from gcp.copier.duplicates import _list_files_recursive, find_duplicate_files  # noqa: F401  # pylint: disable=unused-import
+from gcp.copier.file_copy import _copy_file_with_backoff, handle_copy_error
+from gcp.copier.permissions import _copy_permissions
+from gcp.copier.progress import _create_progress_tracker, _log_progress_if_needed, _log_progress_summary
+from gcp.copier.validation import compare_csv_files
+
+# Under `python -m gcp.copy_folder` this file runs as __main__. Register it under
+# its real name too, so gcp.copier reads this copy (and its `service`), not a second one.
+if __name__ == "__main__":
+    sys.modules.setdefault("gcp.copy_folder", sys.modules[__name__])
 
 # RCA: logging.basicConfig(filename=...) was previously called at module level, which
 # attempted to open ./outputs/<log>.log immediately on import.  When the outputs/
@@ -104,286 +101,6 @@ def create_drive_service(valid_credentials):
 # MAGIC Constants - to improve readability & linting
 # Disable pylint for no-member at the function level
 # pylint: disable=no-member
-
-
-# Define a function to count files and folders
-def count_files_and_folders(folder_id, drive_service=None):
-    """
-    Counts the number of FILES and FOLDERS in a given folder_id.
-
-    Args:
-        folder_id (str): The ID of the folder to count files and folders in.
-        drive_service: The Google Drive service object (optional, uses global if not provided).
-
-    Returns:
-        num_files (int): The total number of files in the folder.
-        num_folders (int): The total number of folders in the folder.
-    """
-    svc = drive_service or service
-    # Count Files
-    query = (
-        f"'{folder_id}' in parents and mimeType != '{MIME_FOLDER}' "
-        f"and trashed = false"
-    )
-    results = svc.files().list(q=query).execute()
-    files = results.get("files", [])
-    num_files = len(files)
-    # Count Folders
-    query = (
-        f"'{folder_id}' in parents and mimeType = '{MIME_FOLDER}' "
-        f"and trashed = false"
-    )
-    results = svc.files().list(q=query).execute()
-    folders = results.get("files", [])
-    num_folders = len(folders)
-
-    return num_files, num_folders
-
-
-# Define a function to count child objects recursively
-def count_child_objects(
-    folder_id, drive_service=None, *, include_mime=None, exclude_mime=None
-):
-    """
-    Recursively counts the number of files and folders in a given folder and its subfolders.
-
-    Args:
-        folder_id (str): The ID of the folder to count files and folders for.
-        drive_service: The Google Drive service object (optional, uses global if not provided).
-        include_mime (list): If set, only count files whose MIME type matches a pattern.
-        exclude_mime (list): If set, skip files whose MIME type matches a pattern.
-
-    Returns:
-        num_files (int): The total number of files in the folder and its subfolders.
-        num_folders (int): The total number of folders in the folder and its subfolders.
-    """
-    svc = drive_service or service
-    inc = include_mime or []
-    exc = exclude_mime or []
-    query = f"'{folder_id}' in parents and trashed = false"
-    results = svc.files().list(q=query).execute()
-    files_and_folders = results.get("files", [])
-    num_files = 0
-    num_folders = 0
-
-    for item in files_and_folders:
-        if item["mimeType"] == MIME_FOLDER:
-            child_num_files, child_num_folders = count_child_objects(
-                item["id"], svc, include_mime=include_mime, exclude_mime=exclude_mime
-            )
-            num_files += child_num_files
-            num_folders += child_num_folders + 1
-        else:
-            if _file_passes_filter(item["mimeType"], inc, exc):
-                num_files += 1
-
-    return num_files, num_folders
-
-
-def _dest_has_file(svc, dest_folder_id, filename):
-    """Return True if a non-trashed file with filename exists in dest_folder_id."""
-    safe_name = filename.replace("'", "\\'")
-    query = (
-        f"'{dest_folder_id}' in parents and name = '{safe_name}' "
-        f"and mimeType != '{MIME_FOLDER}' and trashed = false"
-    )
-    results = svc.files().list(q=query, fields="files(id)", pageSize=1).execute()
-    return bool(results.get("files"))
-
-
-def _dest_has_folder(svc, dest_folder_id, folder_name):
-    """Return the ID of an existing non-trashed subfolder named folder_name, or None."""
-    safe_name = folder_name.replace("'", "\\'")
-    query = (
-        f"'{dest_folder_id}' in parents and name = '{safe_name}' "
-        f"and mimeType = '{MIME_FOLDER}' and trashed = false"
-    )
-    results = svc.files().list(q=query, fields="files(id)", pageSize=1).execute()
-    files = results.get("files", [])
-    return files[0]["id"] if files else None
-
-
-def _copy_permissions(
-    svc, src_id: str, dest_id: str, max_retries: int = 3, max_backoff: float = DEFAULT_MAX_BACKOFF
-) -> None:
-    """
-    Copy sharing/ACL permissions from src_id (file or folder) onto dest_id.
-
-    Ownership ("owner" role) is never mirrored -- Drive requires a separate
-    ownership-transfer flow, and the destination owner is whoever authenticated
-    the copy. Individual permission failures (e.g. a domain permission that
-    does not exist in the destination's organization) are logged and skipped
-    rather than aborting the whole copy. A rate-limited list/create is retried
-    with backoff first; only a failure that survives retries is skipped.
-    """
-    permissions = []
-    page_token = None
-    while True:
-        try:
-            results = call_with_rate_limit_retry(
-                lambda pt=page_token: svc.permissions().list(
-                    fileId=src_id,
-                    fields="nextPageToken,permissions(id,role,type,emailAddress,domain,"
-                    "allowFileDiscovery,expirationTime)",
-                    pageToken=pt,
-                ),
-                max_retries=max_retries,
-                max_backoff=max_backoff,
-            )
-        except HttpError as err:
-            logging.exception("Failed to list permissions for %s: %s", src_id, err)
-            return
-        permissions.extend(results.get("permissions", []))
-        page_token = results.get("nextPageToken")
-        if not page_token:
-            break
-
-    for perm in permissions:
-        role = perm.get("role")
-        perm_type = perm.get("type")
-        if role in NON_MIRRORABLE_ROLES:
-            continue
-
-        body = {"role": role, "type": perm_type}
-        if perm_type in ("user", "group") and perm.get("emailAddress"):
-            body["emailAddress"] = perm["emailAddress"]
-        elif perm_type == "domain" and perm.get("domain"):
-            body["domain"] = perm["domain"]
-        elif perm_type == "anyone":
-            if "allowFileDiscovery" in perm:
-                body["allowFileDiscovery"] = perm["allowFileDiscovery"]
-        else:
-            # Missing the identifying field this permission type requires
-            # (e.g. a "user" entry with no emailAddress) -- skip rather than
-            # send a request Drive will reject.
-            continue
-
-        if perm.get("expirationTime") and perm_type in ("user", "group"):
-            # expirationTime is only valid to set for user/group grants, and
-            # only future timestamps -- Drive rejects a past expirationTime,
-            # so a permission that already lapsed on the source is mirrored
-            # without one rather than sent as a guaranteed-invalid request.
-            expiry = perm["expirationTime"]
-            if expiry > datetime.datetime.now(datetime.timezone.utc).isoformat():
-                body["expirationTime"] = expiry
-
-        create_kwargs = {"fileId": dest_id, "body": body, "fields": "id"}
-        if perm_type in ("user", "group"):
-            # sendNotificationEmail is only accepted for user/group grants;
-            # Drive rejects the request if it's present for domain/anyone.
-            create_kwargs["sendNotificationEmail"] = False
-
-        try:
-            call_with_rate_limit_retry(
-                lambda kwargs=create_kwargs: svc.permissions().create(**kwargs),
-                max_retries=max_retries,
-                max_backoff=max_backoff,
-            )
-        except HttpError as err:
-            logging.exception(
-                "Failed to mirror permission (role=%s type=%s) onto %s: %s",
-                role,
-                perm_type,
-                dest_id,
-                err,
-            )
-
-
-def _copy_file_with_backoff(
-    svc,
-    file: dict,
-    dest_folder_id: str,
-    max_retries: int,
-    max_backoff: float,
-    mirror_permissions: bool = False,
-) -> bool:
-    """
-    Copy a single file with exponential backoff for transient and rate-limit errors.
-
-    When mirror_permissions is True, sharing/ACL permissions are copied from the
-    source file onto the newly created destination file after a successful copy.
-
-    Returns True on success, False if all retries are exhausted.
-    """
-    file_metadata = {"name": file["name"], "parents": [dest_folder_id]}
-    delay = 1.0
-    for attempt in range(max_retries):
-        try:
-            new_file = (
-                svc.files()
-                .copy(fileId=file["id"], body=file_metadata, fields="id")
-                .execute()
-            )
-            if mirror_permissions:
-                _copy_permissions(
-                    svc, file["id"], new_file["id"], max_retries=max_retries, max_backoff=max_backoff
-                )
-            return True
-        except HttpError as err:
-            is_rate_limit = err.resp.status in (429, 503)
-            if attempt < max_retries - 1:
-                log_level = logging.WARNING if is_rate_limit else logging.ERROR
-                delay = retry_log_and_sleep(
-                    log_level,
-                    f"Error copying {file['name']}",
-                    attempt,
-                    max_retries,
-                    err,
-                    delay,
-                    max_backoff,
-                )
-            else:
-                logging.error(
-                    "Error copying file %s after %d retries: %s",
-                    file["name"],
-                    max_retries,
-                    err,
-                )
-    return False
-
-
-def _create_progress_tracker(progress_log_every):
-    return {
-        "start_time": time.monotonic(),
-        "copied_files": 0,
-        "created_folders": 0,
-        "failed_files": 0,
-        "skipped_files": 0,
-        "processed_since_log": 0,
-        "progress_log_every": max(1, int(progress_log_every)),
-    }
-
-
-def _log_progress_if_needed(progress_tracker, force=False):
-    if (
-        not force
-        and progress_tracker["processed_since_log"]
-        < progress_tracker["progress_log_every"]
-    ):
-        return
-
-    elapsed = time.monotonic() - progress_tracker["start_time"]
-    logging.info(
-        "COPY PROGRESS: files=%d folders=%d failed=%d skipped=%d elapsed=%.2fs",
-        progress_tracker["copied_files"],
-        progress_tracker["created_folders"],
-        progress_tracker["failed_files"],
-        progress_tracker["skipped_files"],
-        elapsed,
-    )
-    progress_tracker["processed_since_log"] = 0
-
-
-def _log_progress_summary(progress_tracker):
-    elapsed = time.monotonic() - progress_tracker["start_time"]
-    logging.info(
-        "COPY PROGRESS SUMMARY: files=%d folders=%d failed=%d skipped=%d total_elapsed=%.2fs",
-        progress_tracker["copied_files"],
-        progress_tracker["created_folders"],
-        progress_tracker["failed_files"],
-        progress_tracker["skipped_files"],
-        elapsed,
-    )
 
 
 # Define a function to copy child objects recursively
@@ -529,261 +246,15 @@ def copy_child_objects(
         _log_progress_summary(tracker)
 
 
-# Define a function to handle copy errors
-def handle_copy_error(file_or_folder_name, error, drive_service=None):
-    """
-    Logs the error message and retrieves the parent folder(s) of the file if possible.
-
-    Args:
-        file_or_folder_name (str): The name of the file or folder that failed to copy.
-        error (Exception): The error that occurred while copying the file or folder.
-        drive_service: The Google Drive service object (optional, uses global if not provided).
-    """
-    svc = drive_service or service
-    # If the error is related to copying a file, try to retrieve its parent folder(s)
-    if isinstance(error, HttpError) and "fileId" in error.__dict__:
-        file_id = error.__dict__["fileId"]
-        try:
-            # Retrieve the file's metadata to get parent folder(s)
-            file_metadata = svc.files().get(fileId=file_id, fields="parents").execute()
-            parent_folder_ids = file_metadata.get("parents", [])
-            # Construct URLs to the parent folders based on their IDs
-            for folder_id in parent_folder_ids:
-                folder_url = f"https://drive.google.com/drive/folders/{folder_id}"
-                logging.error("Folder URL: %s", folder_url)
-        except HttpError as error_msg:
-            logging.error("ERROR-PARENT: %s", error_msg)
-
-    # Write the error to the log file
-    logging.error("COPY FAILED: %s: %s", file_or_folder_name, error)
-
-
-# Define a function to recursively add child records to the CSV
-def add_child_folders(folder_id, writer, drive_service=None):
-    """
-    Recursively adds child folders to the CSV file.
-
-    Args:
-        folder_id (str): The ID of the folder to add child folders for.
-        writer: The CSV writer object.
-        drive_service: The Google Drive service object (optional, uses global if not provided).
-    """
-    svc = drive_service or service
-    query = (
-        f"'{folder_id}' in parents and "
-        f"mimeType = '{MIME_FOLDER}' and "
-        f"trashed = false"
-    )
-    results = svc.files().list(q=query, orderBy="name asc").execute()
-    folders = results.get("files", [])
-    for folder in folders:
-        folder_id = folder["id"]
-        num_files, num_folders = count_child_objects(folder_id, svc)
-        writer.writerow([folder["name"], num_files, num_folders])
-
-
 # Enable pylint for no-member again
 # pylint: enable=no-member
-
-
-# pylint: disable=no-member
-def _list_files_recursive(folder_id: str, drive_service=None, path_prefix: str = "") -> list:
-    """
-    Recursively list every non-folder file under folder_id.
-
-    Returns a list of dicts: {"name", "size", "mimeType", "path"}. "size" is the
-    string byte-size Drive reports for binary files/uploads; Google-native files
-    (Docs, Sheets, Slides, Forms, Drawings) have no size and are reported as None
-    since they have no meaningful byte size to compare for duplicate detection.
-    """
-    svc = drive_service or service
-    query = f"'{folder_id}' in parents and trashed = false"
-    items = []
-    page_token = None
-    while True:
-        results = (
-            svc.files()
-            .list(
-                q=query,
-                fields="nextPageToken,files(id,name,mimeType,size)",
-                pageToken=page_token,
-            )
-            .execute()
-        )
-        items.extend(results.get("files", []))
-        page_token = results.get("nextPageToken")
-        if not page_token:
-            break
-
-    files = []
-    for item in items:
-        item_path = f"{path_prefix}{item.get('name', '')}"
-        if item.get("mimeType") == MIME_FOLDER:
-            files.extend(
-                _list_files_recursive(item["id"], svc, path_prefix=f"{item_path}/")
-            )
-        else:
-            files.append(
-                {
-                    "name": item.get("name"),
-                    "size": item.get("size"),
-                    "mimeType": item.get("mimeType"),
-                    "path": item_path,
-                }
-            )
-    return files
-
-
-# pylint: enable=no-member
-
-
-def find_duplicate_files(src_folder_id, dest_folder_id, drive_service=None):
-    """
-    Find files with an identical name and byte size present in both the source
-    and destination folder trees.
-
-    Google-native files (Docs, Sheets, Slides, ...) have no byte size and are
-    excluded from comparison -- matching on name alone would produce false
-    positives for any two documents that happen to share a name.
-
-    Returns a list of dicts sorted by name: {"name", "size", "source_path",
-    "destination_path"}. A source file matching multiple destination files
-    (or vice versa) produces one row per matching pair.
-    """
-    svc = drive_service or service
-    src_files = _list_files_recursive(src_folder_id, svc)
-    dest_files = _list_files_recursive(dest_folder_id, svc)
-
-    dest_index = {}
-    for dest_file in dest_files:
-        if not dest_file["size"]:
-            continue
-        key = (dest_file["name"], dest_file["size"])
-        dest_index.setdefault(key, []).append(dest_file)
-
-    duplicates = []
-    for src_file in src_files:
-        if not src_file["size"]:
-            continue
-        key = (src_file["name"], src_file["size"])
-        for match in dest_index.get(key, []):
-            duplicates.append(
-                {
-                    "name": src_file["name"],
-                    "size": src_file["size"],
-                    "source_path": src_file["path"],
-                    "destination_path": match["path"],
-                }
-            )
-
-    duplicates.sort(key=lambda d: (d["name"], d["source_path"]))
-    return duplicates
-
-
-# Compare the two assessments CSV files
-def compare_csv_files(file1, file2):
-    """
-    Compare two CSV files and log whether they are equal or not.
-
-    Args:
-        file1 (str): The path to the first CSV file.
-        file2 (str): The path to the second CSV file.
-    """
-    # Read the CSV files into pandas DataFrames
-    assessment2 = pd.read_csv(file1)
-    assessment3 = pd.read_csv(file2)
-
-    # Check if the DataFrames are equal
-    if assessment2.equals(assessment3):
-        logging.info("VALIDATION SUCCESSFUL!")
-    else:
-        logging.error(
-            "VALIDATION FAILED - Source & Destination folder counts do not match."
-        )
-        print("ERROR: VALIDATION FAILED!")
 
 
 def main(argv=None):
     """Main entry point for CLI."""
     global service  # pylint: disable=global-statement
 
-    parser = argparse.ArgumentParser(
-        prog="drive-copy",
-        description="Google Drive report and copy utility",
-    )
-    parser.add_argument(
-        "--help-env",
-        action="store_true",
-        help="Show required environment variables and exit",
-    )
-    parser.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Preview source counts and planned copy target without writing outputs or copying files",
-    )
-    parser.add_argument(
-        "--include-mime",
-        metavar="MIME",
-        help=(
-            "Comma-separated MIME type patterns to include "
-            "(aliases: docs, sheets, slides, forms, drawings, pdf, images, text, video, audio, zip). "
-            "Prefix patterns ending in '/' match all subtypes (e.g. 'image/')."
-        ),
-    )
-    parser.add_argument(
-        "--exclude-mime",
-        metavar="MIME",
-        help="Comma-separated MIME type patterns to exclude (same aliases as --include-mime).",
-    )
-    parser.add_argument(
-        "--workers",
-        type=int,
-        default=DEFAULT_WORKERS,
-        metavar="N",
-        help=f"Number of parallel copy workers (default: {DEFAULT_WORKERS}; 1 = sequential).",
-    )
-    parser.add_argument(
-        "--max-retries",
-        type=int,
-        default=1,
-        metavar="N",
-        help="Maximum retry attempts per file copy with exponential backoff (default: 1).",
-    )
-    parser.add_argument(
-        "--max-backoff",
-        type=float,
-        default=DEFAULT_MAX_BACKOFF,
-        metavar="SECONDS",
-        help=f"Maximum exponential backoff delay in seconds (default: {DEFAULT_MAX_BACKOFF}).",
-    )
-    parser.add_argument(
-        "--skip-existing",
-        action="store_true",
-        help=(
-            "Skip files and folders that already exist in the destination "
-            "(enables safe re-runs after partial failures)."
-        ),
-    )
-    parser.add_argument(
-        "--mirror-permissions",
-        action="store_true",
-        help=(
-            "Copy sharing/ACL permissions from each source file and folder onto its "
-            "destination counterpart as it is copied/created (ownership is never "
-            "transferred). Requires the drive scope's write access to permissions."
-        ),
-    )
-    parser.add_argument(
-        "--duplicate-report",
-        action="store_true",
-        help=(
-            "Scan the source and destination folders for files with identical name "
-            f"and size, write {DUPLICATE_REPORT_PATH}, then exit without copying. "
-            "Can be run before a copy (to spot pre-existing overlap) or after one "
-            "(to spot redundant copies)."
-        ),
-    )
-    args, _ = parser.parse_known_args(argv)
+    args, _ = build_parser().parse_known_args(argv)
 
     if args.help_env:
         print("Required environment variables:")
