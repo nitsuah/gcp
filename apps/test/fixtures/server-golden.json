@@ -1,0 +1,669 @@
+{
+ "demo": {
+  "transcript": [
+   {
+    "request": "GET /api/config",
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": "{\"hasCredentials\":false,\"isDemoMode\":true,\"clientId\":\"DEMO_CLIENT_ID\",\"driveLoggingEnabled\":true,\"connectedAccounts\":[]}"
+   },
+   {
+    "request": "GET /connect-google",
+    "status": 302,
+    "headers": {
+     "content-type": "text/plain; charset=utf-8",
+     "location": "/oauth2callback?code=mock_demo_auth_code"
+    },
+    "body": "Found. Redirecting to /oauth2callback?code=mock_demo_auth_code"
+   },
+   {
+    "request": "GET /oauth2callback?code=mock_demo_auth_code",
+    "status": 200,
+    "headers": {
+     "content-type": "text/html; charset=utf-8"
+    },
+    "body": "\n      <html>\n        <head>\n          <title>Authentication Successful (Demo Mode)</title>\n          <style>\n            body { font-family: 'Outfit', sans-serif; background: #0a0e17; color: #e2e8f0; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; }\n            .card { background: rgba(25, 34, 56, 0.45); padding: 40px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.1); text-align: center; backdrop-filter: blur(14px); }\n            h2 { color: #66fcf1; }\n            button { background: #66fcf1; color: #0a0e17; border: none; padding: 12px 24px; font-weight: bold; border-radius: 8px; cursor: pointer; margin-top: 20px; transition: transform 0.2s; font-family: 'Inter', sans-serif; }\n            button:hover { transform: scale(1.05); }\n          </style>\n        </head>\n        <body>\n          <div class=\"card\">\n            <h2>Connection Successful! (Demo Mode)</h2>\n            <p>Mock Account <strong>demo-workspace-NNN@gmail.com</strong> has been linked.</p>\n            <button onclick=\"window.location.href='/'\">Go back to Dashboard</button>\n          </div>\n        </body>\n      </html>\n    "
+   },
+   {
+    "request": "GET /api/config",
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": "{\"hasCredentials\":false,\"isDemoMode\":true,\"clientId\":\"DEMO_CLIENT_ID\",\"driveLoggingEnabled\":true,\"connectedAccounts\":[{\"email\":\"demo-workspace-NNN@gmail.com\",\"expiry_date\":\"SOON\",\"hasRefreshToken\":true}]}"
+   },
+   {
+    "request": "GET /api/gmail/list?email=demo-workspace-NNN@gmail.com",
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": "{\"success\":true,\"messages\":[{\"id\":\"msg-001\",\"from\":\"Google Cloud Billing <billing-alerts@google.com>\",\"subject\":\"Budget Alert: 50% Threshold Reached\",\"snippet\":\"Project ws-auth-5712 has exceeded 50% of the allocated budget ($25.00 of $50.00)...\"},{\"id\":\"msg-002\",\"from\":\"Overseer Agent <agent@overseer.internal>\",\"subject\":\"Job execution report: Succeeded\",\"snippet\":\"Auto-apply automation finished at 22:38 UTC. Applied 14 rule triggers successfully...\"},{\"id\":\"msg-003\",\"from\":\"Centralized OAuth Hub <no-reply@gcp-oauth.central>\",\"subject\":\"New Connection Verified\",\"snippet\":\"Security notification: A new Workspace API client context was authorized for this profile...\"}]}"
+   },
+   {
+    "request": "POST /api/calendar/create",
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": "{\"success\":true,\"event\":{\"summary\":\"Stand up\",\"description\":\"d\",\"htmlLink\":\"https://calendar.google.com/calendar/r/eventedit?text=Stand%20up\",\"status\":\"confirmed\"}}"
+   },
+   {
+    "request": "POST /api/calendar/create",
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": "{\"success\":true,\"event\":{\"summary\":\"Mock Demo Workspace Event\",\"description\":\"Created in local demo sandbox.\",\"htmlLink\":\"https://calendar.google.com/calendar/r/eventedit?text=Demo%20Event\",\"status\":\"confirmed\"}}"
+   },
+   {
+    "request": "POST /api/gemini/query",
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": "{\"success\":true,\"response\":\"**Simulated Gemini 1.5 Flash**:\\n\\nThe average distance from the Earth to the Moon is approximately **384,400 kilometers** (about **238,855 miles**). Since the Moon travels in an elliptical orbit, the actual distance varies from 363,300 km at perigee (closest approach) to 405,500 km at apogee (farthest distance).\"}"
+   },
+   {
+    "request": "POST /api/gemini/query",
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": "{\"success\":true,\"response\":\"**Simulated Gemini 1.5 Flash Model response** (Demo Sandbox Mode):\\n\\nYour prompt: *\\\"hello\\\"*\\n\\nBecause this workspace is running in Local Demo Mode, this response is simulated locally. Once a valid `client_secrets.json` is loaded and a live Google Workspace account is authorized, the application will invoke the Generative Language API using your account's secure OAuth access token.\"}"
+   },
+   {
+    "request": "POST /api/drive/log",
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": "{\"success\":true,\"fileId\":\"mock_drive_file_id_571288\"}"
+   },
+   {
+    "request": "GET /api/gmail/list?email=someone@example.com",
+    "status": 500,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": "{\"error\":\"OAuth 2.0 Client credentials not configured. Please run setup first.\"}"
+   },
+   {
+    "request": "POST /api/config/drive-logging",
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": "{\"success\":true,\"driveLoggingEnabled\":false}"
+   },
+   {
+    "request": "POST /api/accounts/disconnect",
+    "status": 404,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": "{\"error\":\"Account not found\"}"
+   },
+   {
+    "request": "GET /api/config",
+    "status": 401,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": "{\"error\":\"Authentication required\"}"
+   },
+   {
+    "request": "GET /connect-google",
+    "status": 401,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": "{\"error\":\"Authentication required\"}"
+   },
+   {
+    "request": "GET /oauth2callback",
+    "status": 401,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": "{\"error\":\"Authentication required\"}"
+   },
+   {
+    "request": "GET /api/config",
+    "status": 403,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": "{\"error\":\"Host not allowed. Add the host name clients use to ALLOWED_HOSTS.\"}"
+   },
+   {
+    "request": "GET /nope",
+    "status": 404,
+    "headers": {
+     "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot GET /nope</pre>\n</body>\n</html>\n"
+   },
+   {
+    "request": "GET /api/nope",
+    "status": 404,
+    "headers": {
+     "content-type": "text/html; charset=utf-8"
+    },
+    "body": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot GET /api/nope</pre>\n</body>\n</html>\n"
+   },
+   {
+    "request": "OPTIONS /api/config",
+    "status": 200,
+    "headers": {
+     "content-type": "text/plain"
+    },
+    "body": "GET, HEAD"
+   },
+   {
+    "request": "POST /auth/login",
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8",
+     "set-cookie": "ws_session=ac2645032e8244993d3dd2d5cc58bfc110701ff8d102b81690c0a9cb0b94c0b3; Path=/; HttpOnly; SameSite=Lax"
+    },
+    "body": "{\"success\":true}"
+   },
+   {
+    "request": "POST /auth/login",
+    "status": 429,
+    "headers": {
+     "content-type": "application/json; charset=utf-8",
+     "retry-after": "900"
+    },
+    "body": "{\"error\":\"Too many failed attempts. Try again later.\"}"
+   }
+  ],
+  "output": [
+   "[STACK] [\"use hostCheck\",\"use jsonParser\",\"use serveStatic\",\"POST /auth/login\",\"use requireAuth\",\"GET /api/config\",\"POST /api/config/drive-logging\",\"GET /connect-google\",\"GET /oauth2callback\",\"POST /api/accounts/disconnect\",\"GET /api/gmail/list\",\"POST /api/calendar/create\",\"POST /api/gemini/query\",\"POST /api/drive/log\"]",
+   "[SERVER] Multi-Account Workspace Engine listening on http://HOST:PORT",
+   "[WARNING] client_secrets.json not found in search paths.",
+   "[WARNING] Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET or place client_secrets.json in code/gcp/",
+   "[DEMO MODE] Redirecting directly to mock auth callback...",
+   "[DEMO MODE] Linkage successful for mock account: demo-workspace-NNN@gmail.com",
+   "[DEMO MODE] Intercepted Gmail list query for: demo-workspace-NNN@gmail.com",
+   "[DEMO MODE] Intercepted Calendar event insert for: demo-workspace-NNN@gmail.com",
+   "[DEMO MODE] Intercepted Calendar event insert for: demo-workspace-NNN@gmail.com",
+   "[DEMO MODE] Intercepted Gemini API query for: demo-workspace-NNN@gmail.com",
+   "[DEMO MODE] Intercepted Gemini API query for: demo-workspace-NNN@gmail.com",
+   "[DEMO MODE] Intercepted Drive logging for: demo-workspace-NNN@gmail.com",
+   "[DRIVE MOCK LOG] Content: \"note\"",
+   "[API] Gmail access error for someone@example.com: Error: OAuth 2.0 Client credentials not configured. Please run setup first.",
+   "[AUTH] Disconnected Google account: demo-workspace-NNN@gmail.com"
+  ]
+ },
+ "real": {
+  "transcript": [
+   {
+    "request": "GET /api/config",
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": "{\"hasCredentials\":true,\"isDemoMode\":false,\"clientId\":\"test-client.app...\",\"driveLoggingEnabled\":true,\"connectedAccounts\":[]}"
+   },
+   {
+    "request": "GET /connect-google",
+    "status": 302,
+    "headers": {
+     "content-type": "text/plain; charset=utf-8",
+     "location": "https://accounts.example.test/auth?state=STATE",
+     "set-cookie": "oauth_state=STATE; Max-Age=600; Path=/oauth2callback; Expires=DATE; HttpOnly; SameSite=Lax"
+    },
+    "body": "Found. Redirecting to https://accounts.example.test/auth?state=STATE"
+   },
+   {
+    "request": "GET /oauth2callback?state=STATE&code=first",
+    "status": 200,
+    "headers": {
+     "content-type": "text/html; charset=utf-8",
+     "set-cookie": "oauth_state=; Path=/oauth2callback; Expires=DATE"
+    },
+    "body": "\n      <html>\n        <head>\n          <title>Authentication Successful</title>\n          <style>\n            body { font-family: 'Outfit', sans-serif; background: #0b0c10; color: #c5c6c7; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; }\n            .card { background: rgba(255, 255, 255, 0.05); padding: 40px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.1); text-align: center; }\n            h2 { color: #66fcf1; }\n            button { background: #66fcf1; color: #0b0c10; border: none; padding: 12px 24px; font-weight: bold; border-radius: 8px; cursor: pointer; margin-top: 20px; transition: transform 0.2s; }\n            button:hover { transform: scale(1.05); }\n          </style>\n        </head>\n        <body>\n          <div class=\"card\">\n            <h2>Connection Successful!</h2>\n            <p>Account <strong>person@example.com</strong> has been linked.</p>\n            <button onclick=\"window.location.href='/'\">Go back to Dashboard</button>\n          </div>\n        </body>\n      </html>\n    "
+   },
+   {
+    "request": "GET /connect-google",
+    "status": 302,
+    "headers": {
+     "content-type": "text/plain; charset=utf-8",
+     "location": "https://accounts.example.test/auth?state=STATE",
+     "set-cookie": "oauth_state=STATE; Max-Age=600; Path=/oauth2callback; Expires=DATE; HttpOnly; SameSite=Lax"
+    },
+    "body": "Found. Redirecting to https://accounts.example.test/auth?state=STATE"
+   },
+   {
+    "request": "GET /oauth2callback?state=STATE&code=second",
+    "status": 200,
+    "headers": {
+     "content-type": "text/html; charset=utf-8",
+     "set-cookie": "oauth_state=; Path=/oauth2callback; Expires=DATE"
+    },
+    "body": "\n      <html>\n        <head>\n          <title>Authentication Successful</title>\n          <style>\n            body { font-family: 'Outfit', sans-serif; background: #0b0c10; color: #c5c6c7; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; }\n            .card { background: rgba(255, 255, 255, 0.05); padding: 40px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.1); text-align: center; }\n            h2 { color: #66fcf1; }\n            button { background: #66fcf1; color: #0b0c10; border: none; padding: 12px 24px; font-weight: bold; border-radius: 8px; cursor: pointer; margin-top: 20px; transition: transform 0.2s; }\n            button:hover { transform: scale(1.05); }\n          </style>\n        </head>\n        <body>\n          <div class=\"card\">\n            <h2>Connection Successful!</h2>\n            <p>Account <strong>person@example.com</strong> has been linked.</p>\n            <button onclick=\"window.location.href='/'\">Go back to Dashboard</button>\n          </div>\n        </body>\n      </html>\n    "
+   },
+   {
+    "request": "GET /api/config",
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": "{\"hasCredentials\":true,\"isDemoMode\":false,\"clientId\":\"test-client.app...\",\"driveLoggingEnabled\":true,\"connectedAccounts\":[{\"email\":\"person@example.com\",\"expiry_date\":1234,\"hasRefreshToken\":true}]}"
+   },
+   {
+    "request": "GET /connect-google",
+    "status": 302,
+    "headers": {
+     "content-type": "text/plain; charset=utf-8",
+     "location": "https://accounts.example.test/auth?state=STATE",
+     "set-cookie": "oauth_state=STATE; Max-Age=600; Path=/oauth2callback; Expires=DATE; HttpOnly; SameSite=Lax"
+    },
+    "body": "Found. Redirecting to https://accounts.example.test/auth?state=STATE"
+   },
+   {
+    "request": "GET /oauth2callback?state=STATE&code=bad",
+    "status": 500,
+    "headers": {
+     "content-type": "text/html; charset=utf-8",
+     "set-cookie": "oauth_state=; Path=/oauth2callback; Expires=DATE"
+    },
+    "body": "Authentication failed: invalid_grant"
+   },
+   {
+    "request": "GET /connect-google",
+    "status": 302,
+    "headers": {
+     "content-type": "text/plain; charset=utf-8",
+     "location": "https://accounts.example.test/auth?state=STATE",
+     "set-cookie": "oauth_state=STATE; Max-Age=600; Path=/oauth2callback; Expires=DATE; HttpOnly; SameSite=Lax"
+    },
+    "body": "Found. Redirecting to https://accounts.example.test/auth?state=STATE"
+   },
+   {
+    "request": "GET /oauth2callback?state=STATE&code=noemail",
+    "status": 500,
+    "headers": {
+     "content-type": "text/html; charset=utf-8",
+     "set-cookie": "oauth_state=; Path=/oauth2callback; Expires=DATE"
+    },
+    "body": "Authentication failed: Failed to retrieve user email."
+   },
+   {
+    "request": "GET /connect-google",
+    "status": 302,
+    "headers": {
+     "content-type": "text/plain; charset=utf-8",
+     "location": "https://accounts.example.test/auth?state=STATE",
+     "set-cookie": "oauth_state=STATE; Max-Age=600; Path=/oauth2callback; Expires=DATE; HttpOnly; SameSite=Lax"
+    },
+    "body": "Found. Redirecting to https://accounts.example.test/auth?state=STATE"
+   },
+   {
+    "request": "GET /oauth2callback?state=STATE",
+    "status": 400,
+    "headers": {
+     "content-type": "text/html; charset=utf-8",
+     "set-cookie": "oauth_state=; Path=/oauth2callback; Expires=DATE"
+    },
+    "body": "Authorization was not completed."
+   },
+   {
+    "request": "GET /oauth2callback?code=x&state=nope",
+    "status": 400,
+    "headers": {
+     "content-type": "text/html; charset=utf-8",
+     "set-cookie": "oauth_state=; Path=/oauth2callback; Expires=DATE"
+    },
+    "body": "Invalid or expired authorization state. Start the connection again from the dashboard."
+   },
+   {
+    "request": "GET /api/gmail/list?email=person@example.com",
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": "{\"success\":true,\"messages\":[{\"id\":\"m1\",\"snippet\":\"snippet m1\",\"subject\":\"Hi\",\"from\":\"a@example.com\"},{\"id\":\"m2\",\"snippet\":\"snippet m2\",\"subject\":\"(No Subject)\",\"from\":\"Unknown\"}]}"
+   },
+   {
+    "request": "POST /api/calendar/create",
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": "{\"success\":true,\"event\":{\"htmlLink\":\"https://calendar.example.test/e1\",\"status\":\"confirmed\"}}"
+   },
+   {
+    "request": "POST /api/calendar/create",
+    "status": 500,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": "{\"error\":\"calendar down\"}"
+   },
+   {
+    "request": "POST /api/gemini/query",
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": "{\"success\":true,\"response\":\"echo a prompt that is longer than thirty characters\"}"
+   },
+   {
+    "request": "POST /api/gemini/query",
+    "status": 500,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": "{\"error\":\"quota\"}"
+   },
+   {
+    "request": "POST /api/gemini/query",
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": "{\"success\":true,\"response\":\"No response text received.\"}"
+   },
+   {
+    "request": "POST /api/gemini/query",
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": "{\"success\":true,\"response\":\"echo Say Hello in a premium developer style!\"}"
+   },
+   {
+    "request": "POST /api/drive/log",
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": "{\"success\":true,\"fileId\":\"log-1\"}"
+   },
+   {
+    "request": "POST /api/drive/log",
+    "status": 500,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": "{\"error\":\"No authorization tokens found for account: nobody@example.com\"}"
+   },
+   {
+    "request": "POST /api/config/drive-logging",
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": "{\"success\":true,\"driveLoggingEnabled\":false}"
+   },
+   {
+    "request": "GET /api/gmail/list?email=person@example.com",
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": "{\"success\":true,\"messages\":[{\"id\":\"m1\",\"snippet\":\"snippet m1\",\"subject\":\"Hi\",\"from\":\"a@example.com\"},{\"id\":\"m2\",\"snippet\":\"snippet m2\",\"subject\":\"(No Subject)\",\"from\":\"Unknown\"}]}"
+   },
+   {
+    "request": "GET /connect-google",
+    "status": 302,
+    "headers": {
+     "content-type": "text/plain; charset=utf-8",
+     "location": "https://accounts.example.test/auth?state=STATE",
+     "set-cookie": "oauth_state=STATE; Max-Age=600; Path=/oauth2callback; Expires=DATE; HttpOnly; SameSite=Lax"
+    },
+    "body": "Found. Redirecting to https://accounts.example.test/auth?state=STATE"
+   },
+   {
+    "request": "GET /oauth2callback?state=STATE&code=notoken",
+    "status": 200,
+    "headers": {
+     "content-type": "text/html; charset=utf-8",
+     "set-cookie": "oauth_state=; Path=/oauth2callback; Expires=DATE"
+    },
+    "body": "\n      <html>\n        <head>\n          <title>Authentication Successful</title>\n          <style>\n            body { font-family: 'Outfit', sans-serif; background: #0b0c10; color: #c5c6c7; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; }\n            .card { background: rgba(255, 255, 255, 0.05); padding: 40px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.1); text-align: center; }\n            h2 { color: #66fcf1; }\n            button { background: #66fcf1; color: #0b0c10; border: none; padding: 12px 24px; font-weight: bold; border-radius: 8px; cursor: pointer; margin-top: 20px; transition: transform 0.2s; }\n            button:hover { transform: scale(1.05); }\n          </style>\n        </head>\n        <body>\n          <div class=\"card\">\n            <h2>Connection Successful!</h2>\n            <p>Account <strong>person@example.com</strong> has been linked.</p>\n            <button onclick=\"window.location.href='/'\">Go back to Dashboard</button>\n          </div>\n        </body>\n      </html>\n    "
+   },
+   {
+    "request": "POST /api/gemini/query",
+    "status": 500,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": "{\"error\":\"Could not acquire active access token for Gemini API.\"}"
+   },
+   {
+    "request": "GET /api/gmail/list?email=nobody@example.com",
+    "status": 500,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": "{\"error\":\"No authorization tokens found for account: nobody@example.com\"}"
+   },
+   {
+    "request": "POST /api/accounts/disconnect",
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": "{\"success\":true}"
+   },
+   {
+    "request": "GET /api/config",
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body": "{\"hasCredentials\":true,\"isDemoMode\":false,\"clientId\":\"test-client.app...\",\"driveLoggingEnabled\":false,\"connectedAccounts\":[]}"
+   }
+  ],
+  "output": [
+   "[STACK] [\"use hostCheck\",\"use jsonParser\",\"use serveStatic\",\"POST /auth/login\",\"use requireAuth\",\"GET /api/config\",\"POST /api/config/drive-logging\",\"GET /connect-google\",\"GET /oauth2callback\",\"POST /api/accounts/disconnect\",\"GET /api/gmail/list\",\"POST /api/calendar/create\",\"POST /api/gemini/query\",\"POST /api/drive/log\"]",
+   "[SERVER] Multi-Account Workspace Engine listening on http://HOST:PORT",
+   "[INFO] Loaded OAuth Client credentials successfully.",
+   "[FAKE] [\"generateAuthUrl\",{\"access_type\":\"offline\",\"prompt\":\"consent\",\"scope\":[\"openid\",\"email\",\"https://www.googleapis.com/auth/gmail.modify\",\"https://www.googleapis.com/auth/calendar\",\"https://www.googleapis.com/auth/drive.file\"],\"state\":\"STATE\",\"code_challenge\":\"challenge-1\",\"code_challenge_method\":\"S256\"}]",
+   "[FAKE] [\"getToken\",{\"code\":\"first\",\"codeVerifier\":\"verifier-1\"},[\"test-client.apps.example\",\"test-secret\",\"http://HOST:PORT/oauth2callback\"]]",
+   "[AUTH] Connected Google account successfully: person@example.com",
+   "[FAKE] [\"drive.list\",\"v3\",{\"q\":\"name = 'Workspace_Automation_Logs.txt' and mimeType = 'text/plain' and trashed = false\",\"fields\":\"files(id, name)\",\"spaces\":\"drive\"}]",
+   "[FAKE] [\"drive.create\",{\"name\":\"Workspace_Automation_Logs.txt\",\"mimeType\":\"text/plain\"},\"[TIME] Initialized multi-account connection for person@example.com\\n\"]",
+   "[DRIVE LOG] Created log file ID: log-1 for person@example.com",
+   "[FAKE] [\"generateAuthUrl\",{\"access_type\":\"offline\",\"prompt\":\"consent\",\"scope\":[\"openid\",\"email\",\"https://www.googleapis.com/auth/gmail.modify\",\"https://www.googleapis.com/auth/calendar\",\"https://www.googleapis.com/auth/drive.file\"],\"state\":\"STATE\",\"code_challenge\":\"challenge-1\",\"code_challenge_method\":\"S256\"}]",
+   "[FAKE] [\"getToken\",{\"code\":\"second\",\"codeVerifier\":\"verifier-1\"},[\"test-client.apps.example\",\"test-secret\",\"http://HOST:PORT/oauth2callback\"]]",
+   "[AUTH] Connected Google account successfully: person@example.com",
+   "[FAKE] [\"drive.list\",\"v3\",{\"q\":\"name = 'Workspace_Automation_Logs.txt' and mimeType = 'text/plain' and trashed = false\",\"fields\":\"files(id, name)\",\"spaces\":\"drive\"}]",
+   "[FAKE] [\"drive.get\",{\"fileId\":\"log-1\",\"alt\":\"media\"}]",
+   "[FAKE] [\"drive.update\",\"log-1\",\"[TIME] Initialized multi-account connection for person@example.com\\n[TIME] Initialized multi-account connection for person@example.com\\n\"]",
+   "[DRIVE LOG] Appended entry to file ID: log-1 for person@example.com",
+   "[FAKE] [\"generateAuthUrl\",{\"access_type\":\"offline\",\"prompt\":\"consent\",\"scope\":[\"openid\",\"email\",\"https://www.googleapis.com/auth/gmail.modify\",\"https://www.googleapis.com/auth/calendar\",\"https://www.googleapis.com/auth/drive.file\"],\"state\":\"STATE\",\"code_challenge\":\"challenge-1\",\"code_challenge_method\":\"S256\"}]",
+   "[FAKE] [\"getToken\",{\"code\":\"bad\",\"codeVerifier\":\"verifier-1\"},[\"test-client.apps.example\",\"test-secret\",\"http://HOST:PORT/oauth2callback\"]]",
+   "[ERROR] OAuth Callback failed: Error: invalid_grant",
+   "[FAKE] [\"generateAuthUrl\",{\"access_type\":\"offline\",\"prompt\":\"consent\",\"scope\":[\"openid\",\"email\",\"https://www.googleapis.com/auth/gmail.modify\",\"https://www.googleapis.com/auth/calendar\",\"https://www.googleapis.com/auth/drive.file\"],\"state\":\"STATE\",\"code_challenge\":\"challenge-1\",\"code_challenge_method\":\"S256\"}]",
+   "[FAKE] [\"getToken\",{\"code\":\"noemail\",\"codeVerifier\":\"verifier-1\"},[\"test-client.apps.example\",\"test-secret\",\"http://HOST:PORT/oauth2callback\"]]",
+   "[ERROR] OAuth Callback failed: Error: Failed to retrieve user email.",
+   "[FAKE] [\"generateAuthUrl\",{\"access_type\":\"offline\",\"prompt\":\"consent\",\"scope\":[\"openid\",\"email\",\"https://www.googleapis.com/auth/gmail.modify\",\"https://www.googleapis.com/auth/calendar\",\"https://www.googleapis.com/auth/drive.file\"],\"state\":\"STATE\",\"code_challenge\":\"challenge-1\",\"code_challenge_method\":\"S256\"}]",
+   "[FAKE] [\"gmail.list\",{\"userId\":\"me\",\"maxResults\":5}]",
+   "[INFO] Access token refreshed and saved automatically for person@example.com",
+   "[FAKE] [\"drive.list\",\"v3\",{\"q\":\"name = 'Workspace_Automation_Logs.txt' and mimeType = 'text/plain' and trashed = false\",\"fields\":\"files(id, name)\",\"spaces\":\"drive\"}]",
+   "[FAKE] [\"drive.get\",{\"fileId\":\"log-1\",\"alt\":\"media\"}]",
+   "[FAKE] [\"drive.update\",\"log-1\",\"[TIME] Initialized multi-account connection for person@example.com\\n[TIME] Initialized multi-account connection for person@example.com\\n[TIME] Fetched recent emails list.\\n\"]",
+   "[DRIVE LOG] Appended entry to file ID: log-1 for person@example.com",
+   "[FAKE] [\"calendar.insert\",{\"calendarId\":\"primary\",\"requestBody\":{\"summary\":\"S\",\"description\":\"D\",\"start\":{\"dateTime\":\"a\",\"timeZone\":\"UTC\"},\"end\":{\"dateTime\":\"b\",\"timeZone\":\"UTC\"}}}]",
+   "[FAKE] [\"drive.list\",\"v3\",{\"q\":\"name = 'Workspace_Automation_Logs.txt' and mimeType = 'text/plain' and trashed = false\",\"fields\":\"files(id, name)\",\"spaces\":\"drive\"}]",
+   "[FAKE] [\"drive.get\",{\"fileId\":\"log-1\",\"alt\":\"media\"}]",
+   "[FAKE] [\"drive.update\",\"log-1\",\"[TIME] Initialized multi-account connection for person@example.com\\n[TIME] Initialized multi-account connection for person@example.com\\n[TIME] Fetched recent emails list.\\n[TIME] Created calendar event: \\\"S\\\" (https://calendar.example.test/e1)\\n\"]",
+   "[DRIVE LOG] Appended entry to file ID: log-1 for person@example.com",
+   "[FAKE] [\"calendar.insert\",{\"calendarId\":\"primary\",\"requestBody\":{\"summary\":\"fail\",\"start\":{\"dateTime\":\"TIME\",\"timeZone\":\"UTC\"},\"end\":{\"dateTime\":\"TIME\",\"timeZone\":\"UTC\"}}}]",
+   "[API] Calendar create error for person@example.com: Error: calendar down",
+   "[FAKE] [\"fetch\",\"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent\",{\"method\":\"POST\",\"headers\":{\"Content-Type\":\"application/json\",\"Authorization\":\"Bearer live-token\"},\"body\":\"{\\\"contents\\\":[{\\\"parts\\\":[{\\\"text\\\":\\\"a prompt that is longer than thirty characters\\\"}]}]}\"}]",
+   "[FAKE] [\"drive.list\",\"v3\",{\"q\":\"name = 'Workspace_Automation_Logs.txt' and mimeType = 'text/plain' and trashed = false\",\"fields\":\"files(id, name)\",\"spaces\":\"drive\"}]",
+   "[FAKE] [\"drive.get\",{\"fileId\":\"log-1\",\"alt\":\"media\"}]",
+   "[FAKE] [\"drive.update\",\"log-1\",\"[TIME] Initialized multi-account connection for person@example.com\\n[TIME] Initialized multi-account connection for person@example.com\\n[TIME] Fetched recent emails list.\\n[TIME] Created calendar event: \\\"S\\\" (https://calendar.example.test/e1)\\n[TIME] Executed Gemini prompt: \\\"a prompt that is longer than t...\\\"\\n\"]",
+   "[DRIVE LOG] Appended entry to file ID: log-1 for person@example.com",
+   "[FAKE] [\"fetch\",\"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent\",{\"method\":\"POST\",\"headers\":{\"Content-Type\":\"application/json\",\"Authorization\":\"Bearer live-token\"},\"body\":\"{\\\"contents\\\":[{\\\"parts\\\":[{\\\"text\\\":\\\"fail\\\"}]}]}\"}]",
+   "[API] Gemini API error for person@example.com: Error: quota",
+   "[FAKE] [\"fetch\",\"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent\",{\"method\":\"POST\",\"headers\":{\"Content-Type\":\"application/json\",\"Authorization\":\"Bearer live-token\"},\"body\":\"{\\\"contents\\\":[{\\\"parts\\\":[{\\\"text\\\":\\\"empty\\\"}]}]}\"}]",
+   "[FAKE] [\"drive.list\",\"v3\",{\"q\":\"name = 'Workspace_Automation_Logs.txt' and mimeType = 'text/plain' and trashed = false\",\"fields\":\"files(id, name)\",\"spaces\":\"drive\"}]",
+   "[FAKE] [\"drive.get\",{\"fileId\":\"log-1\",\"alt\":\"media\"}]",
+   "[FAKE] [\"drive.update\",\"log-1\",\"[TIME] Initialized multi-account connection for person@example.com\\n[TIME] Initialized multi-account connection for person@example.com\\n[TIME] Fetched recent emails list.\\n[TIME] Created calendar event: \\\"S\\\" (https://calendar.example.test/e1)\\n[TIME] Executed Gemini prompt: \\\"a prompt that is longer than t...\\\"\\n[TIME] Executed Gemini prompt: \\\"empty...\\\"\\n\"]",
+   "[DRIVE LOG] Appended entry to file ID: log-1 for person@example.com",
+   "[FAKE] [\"fetch\",\"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent\",{\"method\":\"POST\",\"headers\":{\"Content-Type\":\"application/json\",\"Authorization\":\"Bearer live-token\"},\"body\":\"{\\\"contents\\\":[{\\\"parts\\\":[{\\\"text\\\":\\\"Say Hello in a premium developer style!\\\"}]}]}\"}]",
+   "[FAKE] [\"drive.list\",\"v3\",{\"q\":\"name = 'Workspace_Automation_Logs.txt' and mimeType = 'text/plain' and trashed = false\",\"fields\":\"files(id, name)\",\"spaces\":\"drive\"}]",
+   "[FAKE] [\"drive.get\",{\"fileId\":\"log-1\",\"alt\":\"media\"}]",
+   "[FAKE] [\"drive.update\",\"log-1\",\"[TIME] Initialized multi-account connection for person@example.com\\n[TIME] Initialized multi-account connection for person@example.com\\n[TIME] Fetched recent emails list.\\n[TIME] Created calendar event: \\\"S\\\" (https://calendar.example.test/e1)\\n[TIME] Executed Gemini prompt: \\\"a prompt that is longer than t...\\\"\\n[TIME] Executed Gemini prompt: \\\"empty...\\\"\\n[TIME] Executed Gemini prompt: \\\"...\\\"\\n\"]",
+   "[DRIVE LOG] Appended entry to file ID: log-1 for person@example.com",
+   "[FAKE] [\"drive.list\",\"v3\",{\"q\":\"name = 'Workspace_Automation_Logs.txt' and mimeType = 'text/plain' and trashed = false\",\"fields\":\"files(id, name)\",\"spaces\":\"drive\"}]",
+   "[FAKE] [\"drive.get\",{\"fileId\":\"log-1\",\"alt\":\"media\"}]",
+   "[FAKE] [\"drive.update\",\"log-1\",\"[TIME] Initialized multi-account connection for person@example.com\\n[TIME] Initialized multi-account connection for person@example.com\\n[TIME] Fetched recent emails list.\\n[TIME] Created calendar event: \\\"S\\\" (https://calendar.example.test/e1)\\n[TIME] Executed Gemini prompt: \\\"a prompt that is longer than t...\\\"\\n[TIME] Executed Gemini prompt: \\\"empty...\\\"\\n[TIME] Executed Gemini prompt: \\\"...\\\"\\n[TIME] manual\\n\"]",
+   "[DRIVE LOG] Appended entry to file ID: log-1 for person@example.com",
+   "[ERROR] Drive Logging failed for nobody@example.com: No authorization tokens found for account: nobody@example.com",
+   "[FAKE] [\"gmail.list\",{\"userId\":\"me\",\"maxResults\":5}]",
+   "[INFO] Access token refreshed and saved automatically for person@example.com",
+   "[FAKE] [\"generateAuthUrl\",{\"access_type\":\"offline\",\"prompt\":\"consent\",\"scope\":[\"openid\",\"email\",\"https://www.googleapis.com/auth/gmail.modify\",\"https://www.googleapis.com/auth/calendar\",\"https://www.googleapis.com/auth/drive.file\"],\"state\":\"STATE\",\"code_challenge\":\"challenge-1\",\"code_challenge_method\":\"S256\"}]",
+   "[FAKE] [\"getToken\",{\"code\":\"notoken\",\"codeVerifier\":\"verifier-1\"},[\"test-client.apps.example\",\"test-secret\",\"http://HOST:PORT/oauth2callback\"]]",
+   "[AUTH] Connected Google account successfully: person@example.com",
+   "[API] Gemini API error for person@example.com: Error: Could not acquire active access token for Gemini API.",
+   "[API] Gmail access error for nobody@example.com: Error: No authorization tokens found for account: nobody@example.com",
+   "[AUTH] Disconnected Google account: person@example.com"
+  ]
+ },
+ "credentialsFile": {
+  "web": {
+   "transcript": [
+    {
+     "request": "GET /api/config",
+     "status": 200,
+     "headers": {
+      "content-type": "application/json; charset=utf-8"
+     },
+     "body": "{\"hasCredentials\":true,\"isDemoMode\":false,\"clientId\":\"file-client-id-...\",\"driveLoggingEnabled\":true,\"connectedAccounts\":[]}"
+    }
+   ],
+   "output": [
+    "[SERVER] Multi-Account Workspace Engine listening on http://HOST:PORT",
+    "[INFO] Loaded OAuth Client credentials successfully."
+   ]
+  },
+  "placeholder": {
+   "transcript": [
+    {
+     "request": "GET /api/config",
+     "status": 200,
+     "headers": {
+      "content-type": "application/json; charset=utf-8"
+     },
+     "body": "{\"hasCredentials\":false,\"isDemoMode\":true,\"clientId\":\"DEMO_CLIENT_ID\",\"driveLoggingEnabled\":true,\"connectedAccounts\":[]}"
+    }
+   ],
+   "output": [
+    "[SERVER] Multi-Account Workspace Engine listening on http://HOST:PORT",
+    "[INFO] Loaded OAuth Client credentials successfully."
+   ]
+  },
+  "broken": {
+   "transcript": [
+    {
+     "request": "GET /api/config",
+     "status": 200,
+     "headers": {
+      "content-type": "application/json; charset=utf-8"
+     },
+     "body": "{\"hasCredentials\":false,\"isDemoMode\":true,\"clientId\":\"DEMO_CLIENT_ID\",\"driveLoggingEnabled\":true,\"connectedAccounts\":[]}"
+    }
+   ],
+   "output": [
+    "[SERVER] Multi-Account Workspace Engine listening on http://HOST:PORT",
+    "[ERROR] Parsing secrets file at DIR/broken.json: Expected property name or '}' in JSON at position 1 (line 1 column 2)",
+    "[WARNING] client_secrets.json not found in search paths.",
+    "[WARNING] Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET or place client_secrets.json in code/gcp/",
+    "[ERROR] Parsing secrets file at DIR/broken.json: Expected property name or '}' in JSON at position 1 (line 1 column 2)",
+    "[ERROR] Parsing secrets file at DIR/broken.json: Expected property name or '}' in JSON at position 1 (line 1 column 2)",
+    "[ERROR] Parsing secrets file at DIR/broken.json: Expected property name or '}' in JSON at position 1 (line 1 column 2)"
+   ]
+  }
+ },
+ "paths": [
+  "[PATH] \"client_secrets.json\"",
+  "[PATH] \"../gcp/client_secrets.json\"",
+  "[PATH] \"../../code/gcp/client_secrets.json\"",
+  "[PATH] \"data/tokens.demo.json\""
+ ],
+ "banners": {
+  "generatedToken": [
+   "[STACK] [\"use hostCheck\",\"use jsonParser\",\"use serveStatic\",\"POST /auth/login\",\"use requireAuth\",\"GET /api/config\",\"POST /api/config/drive-logging\",\"GET /connect-google\",\"GET /oauth2callback\",\"POST /api/accounts/disconnect\",\"GET /api/gmail/list\",\"POST /api/calendar/create\",\"POST /api/gemini/query\",\"POST /api/drive/log\"]",
+   "[SERVER] Multi-Account Workspace Engine listening on http://HOST:PORT",
+   "[AUTH] APP_AUTH_TOKEN not set. Generated a one-time access token for this run:",
+   "[AUTH]   GENERATED",
+   "[AUTH] Set APP_AUTH_TOKEN in apps/.env to use a stable token.",
+   "[WARNING] client_secrets.json not found in search paths.",
+   "[WARNING] Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET or place client_secrets.json in code/gcp/"
+  ],
+  "authDisabled": [
+   "[WARNING] APP_AUTH_DISABLED=1: access control is off (loopback only).",
+   "[STACK] [\"use hostCheck\",\"use jsonParser\",\"use serveStatic\",\"POST /auth/login\",\"use requireAuth\",\"GET /api/config\",\"POST /api/config/drive-logging\",\"GET /connect-google\",\"GET /oauth2callback\",\"POST /api/accounts/disconnect\",\"GET /api/gmail/list\",\"POST /api/calendar/create\",\"POST /api/gemini/query\",\"POST /api/drive/log\"]",
+   "[SERVER] Multi-Account Workspace Engine listening on http://HOST:PORT",
+   "[WARNING] client_secrets.json not found in search paths.",
+   "[WARNING] Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET or place client_secrets.json in code/gcp/"
+  ],
+  "noEncryptionKeyDemo": [
+   "[WARNING] ENCRYPTION_KEY not set. Using the DEV-ONLY demo key (demo mode, mock tokens only).",
+   "[STACK] [\"use hostCheck\",\"use jsonParser\",\"use serveStatic\",\"POST /auth/login\",\"use requireAuth\",\"GET /api/config\",\"POST /api/config/drive-logging\",\"GET /connect-google\",\"GET /oauth2callback\",\"POST /api/accounts/disconnect\",\"GET /api/gmail/list\",\"POST /api/calendar/create\",\"POST /api/gemini/query\",\"POST /api/drive/log\"]",
+   "[SERVER] Multi-Account Workspace Engine listening on http://HOST:PORT",
+   "[WARNING] client_secrets.json not found in search paths.",
+   "[WARNING] Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET or place client_secrets.json in code/gcp/"
+  ],
+  "realMode": [
+   "[STACK] [\"use hostCheck\",\"use jsonParser\",\"use serveStatic\",\"POST /auth/login\",\"use requireAuth\",\"GET /api/config\",\"POST /api/config/drive-logging\",\"GET /connect-google\",\"GET /oauth2callback\",\"POST /api/accounts/disconnect\",\"GET /api/gmail/list\",\"POST /api/calendar/create\",\"POST /api/gemini/query\",\"POST /api/drive/log\"]",
+   "[SERVER] Multi-Account Workspace Engine listening on http://HOST:PORT",
+   "[INFO] Loaded OAuth Client credentials successfully."
+  ]
+ },
+ "trustProxy": [
+  {
+   "request": "POST /auth/login",
+   "status": 200,
+   "headers": {
+    "content-type": "application/json; charset=utf-8",
+    "set-cookie": "ws_session=ac2645032e8244993d3dd2d5cc58bfc110701ff8d102b81690c0a9cb0b94c0b3; Path=/; HttpOnly; Secure; SameSite=Lax"
+   },
+   "body": "{\"success\":true}"
+  }
+ ],
+ "fatal": {
+  "shortToken": {
+   "code": 1,
+   "output": [
+    "[FATAL] APP_AUTH_TOKEN must be at least 16 characters."
+   ]
+  },
+  "shortTokenAndNoKey": {
+   "code": 1,
+   "output": [
+    "[FATAL] APP_AUTH_TOKEN must be at least 16 characters."
+   ]
+  },
+  "authDisabledNotLoopback": {
+   "code": 1,
+   "output": [
+    "[FATAL] APP_AUTH_DISABLED=1 is only allowed when HOST is a loopback address."
+   ]
+  },
+  "noTokenNotLoopback": {
+   "code": 1,
+   "output": [
+    "[FATAL] APP_AUTH_TOKEN is required when HOST is not a loopback address."
+   ]
+  },
+  "noKeyRealMode": {
+   "code": 1,
+   "output": [
+    "[FATAL] ENCRYPTION_KEY is required to encrypt stored OAuth refresh tokens.",
+    "[FATAL] Set it in apps/.env. Generate one with:",
+    "[FATAL]   node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\""
+   ]
+  }
+ }
+}
