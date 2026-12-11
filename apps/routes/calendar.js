@@ -50,7 +50,7 @@ module.exports = function registerCalendarRoutes(app) {
 
       res.json({ success: true, event: insertRes.data });
     } catch (error) {
-      console.error(`[API] Calendar create error for ${email}:`, error);
+      console.error('[API] Calendar create error for %s:', String(email), error);
       res.status(500).json({ error: error.message });
     }
   });

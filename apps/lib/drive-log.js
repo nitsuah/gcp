@@ -59,7 +59,7 @@ async function logToGoogleDrive(email, message) {
     }
     return fileId;
   } catch (error) {
-    console.error(`[ERROR] Drive Logging failed for ${email}:`, error.message);
+    console.error('[ERROR] Drive Logging failed for %s:', String(email), error.message);
     throw error;
   }
 }

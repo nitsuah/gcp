@@ -24,7 +24,7 @@ function getOAuthCredentials() {
           return data.web;
         }
       } catch (e) {
-        console.error(`[ERROR] Parsing secrets file at ${p}:`, e.message);
+        console.error('[ERROR] Parsing secrets file at %s:', String(p), e.message);
       }
     }
   }

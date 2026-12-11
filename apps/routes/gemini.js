@@ -61,7 +61,7 @@ module.exports = function registerGeminiRoutes(app) {
 
       res.json({ success: true, response: outputText });
     } catch (error) {
-      console.error(`[API] Gemini API error for ${email}:`, error);
+      console.error('[API] Gemini API error for %s:', String(email), error);
       res.status(500).json({ error: error.message });
     }
   });

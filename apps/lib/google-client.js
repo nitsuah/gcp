@@ -37,7 +37,7 @@ function getAuthenticatedClient(email) {
       try {
         saveTokens(currentTokens);
       } catch (e) {
-        console.error(`[ERROR] Failed to persist refreshed token for ${email}:`, e.message);
+        console.error('[ERROR] Failed to persist refreshed token for %s:', String(email), e.message);
         return;
       }
       console.log(`[INFO] Access token refreshed and saved automatically for ${email}`);

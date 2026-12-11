@@ -54,7 +54,7 @@ module.exports = function registerGmailRoutes(app) {
 
       res.json({ success: true, messages: detailedMessages });
     } catch (error) {
-      console.error(`[API] Gmail access error for ${email}:`, error);
+      console.error('[API] Gmail access error for %s:', String(email), error);
       res.status(500).json({ error: error.message });
     }
   });
