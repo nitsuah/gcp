@@ -413,7 +413,7 @@ def main():
     else:
         print("[WARNING] Automated OAuth client creation not available for this account type.")
         print_manual_oauth_steps(project_id, account)
-        # Write placeholder so apps/server.js can detect the missing file
+        # Write placeholder so apps/lib/credentials.js can detect the missing file
         write_client_secrets(
             project_id,
             "YOUR_CLIENT_ID.apps.googleusercontent.com",
