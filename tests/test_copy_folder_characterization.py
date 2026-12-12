@@ -258,6 +258,12 @@ def test_full_copy_all_flags_with_failures(cli):
     drive = FakeDrive()
     drive.fail_copy = {"f5"}
     drive.fail_permission_roles = {"commenter"}
+    # f3 is copied in this run (f1 is skipped as existing), so its ACL is mirrored:
+    # one grant that fails followed by one that succeeds.
+    drive.acl["f3"] = [
+        {"role": "commenter", "type": "user", "emailAddress": "c@example.com"},
+        {"role": "writer", "type": "user", "emailAddress": "e@example.com"},
+    ]
     argv = ["--skip-existing", "--mirror-permissions", "--include-mime", "pdf,text,docs",
             "--exclude-mime", "images", "--max-retries", "2", "--max-backoff", "3"]
     check_golden("full_flags", cli(argv, drive))

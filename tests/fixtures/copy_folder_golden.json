@@ -622,6 +622,32 @@
     null
    ],
    [
+    "perm-create",
+    {
+     "body": {
+      "emailAddress": "c@example.com",
+      "role": "commenter",
+      "type": "user"
+     },
+     "fields": "id",
+     "fileId": "new1",
+     "sendNotificationEmail": false
+    }
+   ],
+   [
+    "perm-create",
+    {
+     "body": {
+      "emailAddress": "e@example.com",
+      "role": "writer",
+      "type": "user"
+     },
+     "fields": "id",
+     "fileId": "new1",
+     "sendNotificationEmail": false
+    }
+   ],
+   [
     "copy",
     "f4",
     {
@@ -877,6 +903,11 @@
     "DEBUG",
     "copy_child_objects",
     "Skipping existing file: report.pdf"
+   ],
+   [
+    "ERROR",
+    "_copy_permissions",
+    "Failed to mirror permission (role=commenter type=user) onto new1: <HttpError 403 when requesting None returned \"fake\". Details: \"boom\">"
    ],
    [
     "DEBUG",

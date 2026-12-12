@@ -8,10 +8,11 @@ cycle: gcp.copy_folder imports these modules.
 """
 
 import importlib
+from typing import Any
 
 
 class _CopyFolderFacade:
-    def __getattr__(self, name):
+    def __getattr__(self, name: str) -> Any:
         return getattr(importlib.import_module("gcp.copy_folder"), name)
 
 
