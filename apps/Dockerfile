@@ -20,9 +20,11 @@ COPY lib/ ./lib/
 COPY routes/ ./routes/
 COPY public/ ./public/
 
-# Create data directory for encrypted token store
-RUN mkdir -p data
+# Create data directory for encrypted token store, owned by the unprivileged node user
+RUN mkdir -p data && chown node:node data
 
 EXPOSE 3000
+
+USER node
 
 CMD ["node", "server.js"]
