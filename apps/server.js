@@ -5,6 +5,7 @@ const dotenv = require('dotenv');
 // Load environment variables (before the modules below read process.env)
 dotenv.config({ quiet: true });
 
+// nosemgrep: javascript.express.security.audit.express-check-csurf-middleware-usage.express-check-csurf-middleware-usage -- the session cookie is SameSite=Lax and every change goes through a POST route, so another site's request arrives without it; hostCheck also refuses unknown hosts
 const app = express();
 // Behind a TLS-terminating proxy, set TRUST_PROXY (e.g. 1 or loopback) so
 // req.secure reflects X-Forwarded-Proto and the session cookie gets Secure.

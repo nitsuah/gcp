@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- CI: record why the dashboard needs no separate cross-site request token.
+
 - CI: pin GitHub Actions to commit SHAs, add a 7-day Dependabot cooldown, and run the app image as the non-root `node` user.
 
 - Tests: add unit tests for the Google client factory (#135).
