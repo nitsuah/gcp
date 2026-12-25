@@ -7,5 +7,5 @@ pyasn1==0.6.5
 # Transitive floors (via google-api-python-client / google-auth / requests) so scanners and
 # installs never resolve a release with a known advisory.
 certifi>=2026.11.20  # PYSEC-2026-4320
-protobuf>=7.37.0  # PYSEC-2026-1805
+protobuf>=7.37.1  # PYSEC-2026-1805
 idna>=3.22  # PYSEC-2026-215
