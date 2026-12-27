@@ -253,6 +253,42 @@ def test_full_copy_default_flags(cli):
     check_golden("full_default", cli([], FakeDrive()))
 
 
+def test_paginated_folder_listing(monkeypatch):
+    """Copy, count and report the same tree across an empty intermediate page."""
+    original_list = _Files.list
+
+    def paginated_list(self, q, **kwargs):
+        token = kwargs.pop("pageToken", None)
+        items = original_list(self, q, **kwargs).execute()["files"]
+        if len(items) < 2:
+            return _Request(lambda: {"files": items})
+        if not token:
+            return _Request(lambda: {"files": items[:1], "nextPageToken": "middle"})
+        if token == "middle":
+            return _Request(lambda: {"files": [], "nextPageToken": "last"})
+        assert token == "last"
+        return _Request(lambda: {"files": items[1:]})
+
+    monkeypatch.setattr(_Files, "list", paginated_list)
+    drive = FakeDrive()
+    assert cf.count_files_and_folders("src", drive) == (4, 2)
+    assert cf.count_child_objects("src", drive) == (6, 3)
+
+    writer = MagicMock()
+    cf.add_child_folders("src", writer, drive)
+    assert [c.args[0] for c in writer.writerow.call_args_list] == [
+        ["Alpha's", 0, 0], ["Bravo", 2, 1]
+    ]
+
+    cf.copy_child_objects("src", "dst", drive)
+    assert [c[1] for c in drive.calls if c[0] == "copy"] == [
+        "f1", "f2", "f3", "f4", "f5", "f6"
+    ]
+    assert [c[1]["name"] for c in drive.calls if c[0] == "create"] == [
+        "Bravo", "Inner", "Alpha's"
+    ]
+
+
 def test_full_copy_all_flags_with_failures(cli):
     """Filters, skip-existing, permission mirroring, a failing copy and a failing ACL."""
     drive = FakeDrive()

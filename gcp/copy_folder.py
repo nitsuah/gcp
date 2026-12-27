@@ -42,6 +42,7 @@ from gcp.copier.counting import add_child_folders, count_child_objects, count_fi
 from gcp.copier.destination import _dest_has_file, _dest_has_folder
 from gcp.copier.duplicates import _list_files_recursive, find_duplicate_files  # noqa: F401  # pylint: disable=unused-import
 from gcp.copier.file_copy import _copy_file_with_backoff, handle_copy_error
+from gcp.copier.listing import iter_files
 from gcp.copier.permissions import _copy_permissions
 from gcp.copier.progress import _create_progress_tracker, _log_progress_if_needed, _log_progress_summary
 from gcp.copier.validation import compare_csv_files
@@ -144,12 +145,10 @@ def copy_child_objects(
 
     # List all items in the source folder (files + subfolders handled separately below)
     query = f"'{src_folder_id}' in parents"
-    results = svc.files().list(q=query).execute()
-    all_items = results.get("files", [])
 
     # Partition into files-to-copy and skipped
     files_to_copy = []
-    for item in all_items:
+    for item in iter_files(svc, query):
         mime = item.get("mimeType", "")
         if mime == MIME_FOLDER:
             continue  # folders are handled in the second pass
@@ -203,10 +202,8 @@ def copy_child_objects(
 
     # List folders in the source folder and recurse
     query = f"'{src_folder_id}' in parents and mimeType = '{MIME_FOLDER}'"
-    results = svc.files().list(q=query).execute()
-    folders = results.get("files", [])
 
-    for folder in folders:
+    for folder in iter_files(svc, query):
         existing_folder_id = _dest_has_folder(svc, dest_folder_id, folder["name"]) if skip_existing else None
         if existing_folder_id:
             logging.debug("Reusing existing folder: %s", folder["name"])
