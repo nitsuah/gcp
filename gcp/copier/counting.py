@@ -5,6 +5,7 @@
 
 from gcp.copier._facade import facade
 from gcp.copier.constants import MIME_FOLDER
+from gcp.copier.listing import iter_items
 
 
 # Define a function to count files and folders
@@ -26,17 +27,13 @@ def count_files_and_folders(folder_id, drive_service=None):
         f"'{folder_id}' in parents and mimeType != '{MIME_FOLDER}' "
         f"and trashed = false"
     )
-    results = svc.files().list(q=query).execute()
-    files = results.get("files", [])
-    num_files = len(files)
+    num_files = sum(1 for _ in iter_items(svc, query))
     # Count Folders
     query = (
         f"'{folder_id}' in parents and mimeType = '{MIME_FOLDER}' "
         f"and trashed = false"
     )
-    results = svc.files().list(q=query).execute()
-    folders = results.get("files", [])
-    num_folders = len(folders)
+    num_folders = sum(1 for _ in iter_items(svc, query))
 
     return num_files, num_folders
 
@@ -62,12 +59,10 @@ def count_child_objects(
     inc = include_mime or []
     exc = exclude_mime or []
     query = f"'{folder_id}' in parents and trashed = false"
-    results = svc.files().list(q=query).execute()
-    files_and_folders = results.get("files", [])
     num_files = 0
     num_folders = 0
 
-    for item in files_and_folders:
+    for item in iter_items(svc, query):
         if item["mimeType"] == MIME_FOLDER:
             child_num_files, child_num_folders = facade.count_child_objects(
                 item["id"], svc, include_mime=include_mime, exclude_mime=exclude_mime
@@ -97,9 +92,7 @@ def add_child_folders(folder_id, writer, drive_service=None):
         f"mimeType = '{MIME_FOLDER}' and "
         f"trashed = false"
     )
-    results = svc.files().list(q=query, orderBy="name asc").execute()
-    folders = results.get("files", [])
-    for folder in folders:
+    for folder in iter_items(svc, query, orderBy="name asc"):
         folder_id = folder["id"]
         num_files, num_folders = facade.count_child_objects(folder_id, svc)
         writer.writerow([folder["name"], num_files, num_folders])
